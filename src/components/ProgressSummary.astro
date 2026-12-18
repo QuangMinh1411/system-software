@@ -1,0 +1,31 @@
+---
+import data from '../data/roadmap.json';
+import { summarize } from '../lib/progress.mjs';
+const s = summarize(data.lessons);
+---
+<div class="roadmap-summary" data-progress-summary>
+  <div class="roadmap-stat"><span>Hoàn thành</span><strong><span data-stat="done">{s.done}</span><small> / {s.total} buổi</small></strong></div>
+  <div class="roadmap-stat"><span>Tiến độ</span><strong data-stat="pct">{s.pct.toFixed(1)}%</strong></div>
+  <div class="roadmap-stat"><span>Giờ thực tế</span><strong><span data-stat="actual">{s.actual.toFixed(1)}</span><small> / {s.planned}h</small></strong></div>
+  <div class="roadmap-stat"><span>Đang học · Tạm hoãn</span><strong><span data-stat="active">{s.active}</span><small> · </small><span data-stat="paused">{s.paused}</span></strong></div>
+  <div class="roadmap-meter"><progress data-stat="bar" max="100" value={s.pct} aria-label="Tiến độ toàn khóa"></progress></div>
+</div>
+<script>
+  import data from '../data/roadmap.json';
+  import { summarize, getProgress } from '../lib/progress.mjs';
+  function refresh() {
+    const s = summarize(data.lessons, getProgress());
+    const fields = { done: s.done, pct: s.pct.toFixed(1)+'%', actual: s.actual.toFixed(1), active: s.active, paused: s.paused };
+    document.querySelectorAll('[data-progress-summary]').forEach(root => {
+      for (const [key,value] of Object.entries(fields)) {
+        const node = root.querySelector('[data-stat="'+key+'"]');
+        if (node) node.textContent = String(value);
+      }
+      const bar = root.querySelector('progress');
+      if (bar) bar.value = s.pct;
+    });
+  }
+  refresh();
+  window.addEventListener('roadmap:progress',refresh);
+  window.addEventListener('storage',refresh);
+</script>

@@ -1,0 +1,51 @@
+---
+import { STATUSES } from '../lib/progress.mjs';
+const {lesson: d} = Astro.props;
+---
+<form class="roadmap-panel roadmap-form" data-lesson-form data-lesson={JSON.stringify({id:d.id,status:d.status,actualHours:d.actualHours,notes:d.notes})}>
+  <div class="roadmap-grid">
+    <label>Trạng thái
+      <select name="status">{STATUSES.map(s => <option selected={s===d.status}>{s}</option>)}</select>
+    </label>
+    <label>Giờ học thực tế
+      <input name="hours" type="number" min="0" step="0.1" placeholder="Chưa nhập" value={d.actualHours ?? ''} />
+    </label>
+  </div>
+  <label>Ghi chú học tập
+    <textarea name="notes" rows="4" maxlength="10000" placeholder="Ghi lại điều đã học, lỗi gặp phải…">{d.notes}</textarea>
+  </label>
+  <div class="roadmap-actions">
+    <button type="submit" class="roadmap-btn primary">Lưu tiến độ</button>
+    <button type="button" class="roadmap-btn" data-restore>Về dữ liệu Excel</button>
+  </div>
+  <p class="roadmap-muted" data-message role="status">Thay đổi chỉ được lưu trong trình duyệt này.</p>
+</form>
+<script>
+  import { getProgress, storeProgress, effective } from '../lib/progress.mjs';
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-lesson-form]')) {
+    const source = JSON.parse(form.dataset.lesson || '{}');
+    const status = form.elements.namedItem('status') as HTMLSelectElement;
+    const hours = form.elements.namedItem('hours') as HTMLInputElement;
+    const notes = form.elements.namedItem('notes') as HTMLTextAreaElement;
+    const message = form.querySelector('[data-message]')!;
+    function load() {
+      const value = effective(source,getProgress());
+      status.value = value.status; hours.value = value.actualHours ?? ''; notes.value = value.notes || '';
+    }
+    load();
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const saved = getProgress();
+      saved[source.id] = {status:status.value,actualHours:hours.value===''?null:Number(hours.value),notes:notes.value};
+      message.textContent = storeProgress(saved) ? 'Đã lưu tiến độ trên trình duyệt.' : 'Không thể lưu. Hãy kiểm tra quyền lưu trữ của trình duyệt.';
+    });
+    form.querySelector('[data-restore]')?.addEventListener('click',()=>{
+      if(!confirm('Khôi phục trạng thái, giờ và ghi chú theo Excel cho bài này?')) return;
+      const saved = getProgress(); delete saved[source.id];
+      if(storeProgress(saved)){load();message.textContent='Đã khôi phục dữ liệu Excel.'}
+      else message.textContent='Không thể khôi phục.';
+    });
+    window.addEventListener('storage',load);
+  }
+</script>

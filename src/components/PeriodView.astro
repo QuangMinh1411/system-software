@@ -1,0 +1,52 @@
+---
+import data from '../data/roadmap.json';
+import { urlFor, quarterPath, monthPath, weekPath, pad, formatDate } from '../lib/links.mjs';
+import { summarize } from '../lib/progress.mjs';
+const {kind,code} = Astro.props;
+const item = kind==='quarter'?data.quarters.find(q=>q.quarter===code):kind==='month'?data.months.find(m=>m.month===code):data.weeks.find(w=>w.week===code);
+if (!item) throw new Error('Unknown roadmap period '+code);
+const weeks = data.weeks.filter(w=>kind==='quarter'?w.quarter===code:kind==='month'?w.month===code:w.week===code);
+const lessons = data.lessons.filter(d=>weeks.some(w=>w.week===d.week));
+const s = summarize(lessons);
+const quarter = weeks[0].quarter, month = weeks[0].month;
+const months = data.months.filter(m=>weeks.some(w=>w.month===m.month));
+---
+<div class="roadmap-crumbs">
+  <a href={urlFor('roadmap')}>Lộ trình 60 tuần</a><span>/</span>
+  {kind!=='quarter' && <><a href={urlFor(quarterPath(quarter))}>{quarter}</a><span>/</span></>}
+  {kind==='week' && <><a href={urlFor(monthPath(quarter,month))}>{month}</a><span>/</span></>}
+  <span>{kind==='week' ? 'Tuần '+pad(code) : code}</span>
+</div>
+<p>{item.goal}</p>
+<div class="roadmap-panel" data-period={JSON.stringify(lessons.map(d=>d.id))}>
+  <div class="roadmap-phase-foot"><strong data-period-progress>{s.done}/{s.total} buổi hoàn thành</strong><span>{s.planned} giờ dự kiến</span></div>
+  <progress aria-label="Tiến độ giai đoạn" max={s.total} value={s.done}></progress>
+  <p class="roadmap-muted">{formatDate(lessons[0].date)} – {formatDate(lessons[lessons.length-1].date)}</p>
+</div>
+{kind==='quarter' && <section><h2>Các tháng</h2><div class="roadmap-grid">{months.map(m=><a class="roadmap-panel roadmap-link-panel" href={urlFor(monthPath(quarter,m.month))}><strong>{m.month} →</strong><p>{m.goal}</p></a>)}</div></section>}
+{kind!=='week' && <section><h2>Checkpoint theo tuần</h2><div class="roadmap-list">{weeks.map(w=><a class="roadmap-list-row" href={urlFor(weekPath(w.quarter,w.month,w.week))}><span class="roadmap-chip">W{pad(w.week)}</span><div><strong>{w.goal}</strong><small>{w.deliverable}</small></div><span aria-hidden="true">→</span></a>)}</div></section>}
+{kind==='week' && <section><h2>6 buổi học</h2><div class="roadmap-list">{lessons.map(d=><a class="roadmap-list-row" href={urlFor(d.path)}><span class="roadmap-chip">{d.id}</span><div><strong>{d.title}</strong><small>{formatDate(d.date)} · {d.topic} · {d.planHours}h</small></div><span data-period-status={d.id} class="roadmap-muted">{d.status}</span></a>)}</div></section>}
+<section class="roadmap-panel roadmap-section">
+  <h2>{kind==='week'?'Checkpoint':kind==='month'?'Mini project':'Dự án quý'}</h2>
+  <p>{kind==='week'?item.deliverable:item.project}</p>
+  {kind!=='week' && <><a href={item.url}>Repository dự án ↗</a><p class="roadmap-muted">Trạng thái Excel: {item.status}</p></>}
+  {(kind==='week'?item.summary:item.review) && <p class="roadmap-muted">{kind==='week'?item.summary:item.review}</p>}
+</section>
+<script>
+  import data from '../data/roadmap.json';
+  import { summarize, getProgress, effective } from '../lib/progress.mjs';
+  function refresh() {
+    const overrides=getProgress();
+    document.querySelectorAll<HTMLElement>('[data-period]').forEach(el=>{
+      const ids=JSON.parse(el.dataset.period||'[]');
+      const s=summarize(data.lessons.filter(d=>ids.includes(d.id)),overrides);
+      const text=el.querySelector('[data-period-progress]'); if(text) text.textContent=s.done+'/'+s.total+' buổi hoàn thành';
+      const bar=el.querySelector('progress'); if(bar) bar.value=s.done;
+    });
+    document.querySelectorAll<HTMLElement>('[data-period-status]').forEach(el=>{
+      const d=data.lessons.find(d=>d.id===el.dataset.periodStatus);
+      if(d) el.textContent=effective(d,overrides).status;
+    });
+  }
+  refresh();window.addEventListener('storage',refresh);window.addEventListener('roadmap:progress',refresh);
+</script>

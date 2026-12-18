@@ -1,0 +1,19 @@
+{
+  "name": "software-development-roadmap",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.12.0"},
+  "scripts": {
+    "dev": "astro dev",
+    "generate": "node scripts/generate-pages.mjs",
+    "test": "node scripts/validate.mjs && node --test scripts/progress.test.mjs",
+    "build": "npm test && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.41.6",
+    "astro": "7.1.6",
+    "starlight-theme-flexoki": "0.2.2"
+  }
+}

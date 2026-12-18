@@ -1,0 +1,45 @@
+---
+import data from '../data/roadmap.json';
+import { urlFor, weekPath, monthPath, formatDate, pad } from '../lib/links.mjs';
+import LessonProgress from './LessonProgress.astro';
+const d = data.lessons.find(x => x.id===Astro.props.id);
+if (!d) throw new Error('Không tìm thấy bài học: '+Astro.props.id);
+const index = data.lessons.indexOf(d);
+const prev = data.lessons[index-1], next = data.lessons[index+1];
+const week = data.weeks.find(w=>w.week===d.week);
+---
+<div class="roadmap-crumbs">
+  <a href={urlFor(monthPath(d.quarter,d.month))}>{d.quarter} · {d.month}</a><span>/</span>
+  <a href={urlFor(weekPath(d.quarter,d.month,d.week))}>Tuần {pad(d.week)}</a><span>/</span><span>{d.id}</span>
+</div>
+<div class="roadmap-lesson-meta">
+  <span class="roadmap-chip">{d.topic}</span><span>{formatDate(d.date)}</span><span>{d.planHours} giờ dự kiến</span>
+</div>
+<section class="roadmap-section">
+  <h2>Tài liệu đọc</h2>
+  <div class="roadmap-panel">
+    <span class="roadmap-eyebrow">{d.bookId}</span>
+    <h3>{d.book}</h3>
+    <p>{d.section}</p>
+    <a href={d.bookUrl} target="_blank" rel="noopener noreferrer">Mở nguồn tài liệu ↗</a>
+  </div>
+</section>
+<section class="roadmap-section">
+  <h2>Bài tập thực hành</h2>
+  <div class="roadmap-grid">
+    <div class="roadmap-panel"><h3>Bài tập 1</h3><p>{d.exercise1}</p><a href={d.exercise1Url} target="_blank" rel="noopener noreferrer">Repository bài tập ↗</a></div>
+    <div class="roadmap-panel"><h3>Bài tập 2</h3><p>{d.exercise2}</p><a href={d.exercise2Url} target="_blank" rel="noopener noreferrer">Repository bài tập ↗</a></div>
+  </div>
+</section>
+<section class="roadmap-section">
+  <h2>Tiến độ của bạn</h2>
+  <LessonProgress lesson={d} />
+</section>
+<section class="roadmap-panel roadmap-section">
+  <h3>Mục tiêu tuần {pad(d.week)}</h3><p>{week?.goal}</p><strong>Checkpoint:</strong> {week?.deliverable}
+  <p class="roadmap-muted">Cờ Publish trong Excel: {d.publish ? 'TRUE' : 'FALSE'}</p>
+</section>
+<nav class="roadmap-prev-next" aria-label="Bài học trước và sau">
+  {prev ? <a class="roadmap-panel" href={urlFor(prev.path)}><small>← Bài trước</small><strong>{prev.id} · {prev.title}</strong></a> : <a class="roadmap-panel" href={urlFor('')}><small>← Về tổng quan</small></a>}
+  {next ? <a class="roadmap-panel" href={urlFor(next.path)}><small>Bài tiếp theo →</small><strong>{next.id} · {next.title}</strong></a> : <a class="roadmap-panel" href={urlFor('projects')}><small>Hoàn thành lộ trình →</small><strong>Xem Capstone</strong></a>}
+</nav>

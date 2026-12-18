@@ -1,0 +1,12 @@
+---
+import data from '../data/roadmap.json';
+import { urlFor, quarterPath, monthPath, weekPath, pad } from '../lib/links.mjs';
+---
+<p>60 tuần · 360 buổi · 840 giờ. Mỗi tuần gồm sáu bài học và một checkpoint.</p>
+{data.quarters.map(q=><section class="roadmap-section">
+  <h2><a href={urlFor(quarterPath(q.quarter))}>{q.quarter} · {q.goal}</a></h2>
+  {data.months.filter(m=>data.weeks.some(w=>w.quarter===q.quarter&&w.month===m.month)).map(m=><section class="roadmap-subsection">
+    <h3><a href={urlFor(monthPath(q.quarter,m.month))}>{m.month} — {m.goal}</a></h3>
+    <div class="roadmap-list">{data.weeks.filter(w=>w.month===m.month).map(w=><a class="roadmap-list-row" href={urlFor(weekPath(q.quarter,m.month,w.week))}><span class="roadmap-chip">W{pad(w.week)}</span><div><strong>{w.goal}</strong><small>{w.deliverable}</small></div><span aria-hidden="true">→</span></a>)}</div>
+  </section>)}
+</section>)}

@@ -1,0 +1,16 @@
+---
+import data from '../data/roadmap.json';
+import { urlFor, monthPath, quarterPath } from '../lib/links.mjs';
+---
+<p>Các dự án cuối tháng và cuối quý theo Excel. Capstone là giai đoạn tuần 57–60 trong Q5, không cộng thêm vào 360 buổi.</p>
+<h2>Mini project theo tháng</h2>
+<div class="roadmap-grid">{data.months.map(m=><article class="roadmap-panel">
+  <span class="roadmap-chip">{m.month}</span><h3>{m.project}</h3><p>{m.goal}</p><p class="roadmap-muted">Trạng thái Excel: {m.status}</p>
+  <a href={urlFor(monthPath(data.weeks.find(w=>w.month===m.month).quarter,m.month))}>Kế hoạch tháng →</a> · <a href={m.url}>Repo ↗</a>
+</article>)}</div>
+<h2>5 dự án theo quý</h2>
+<div class="roadmap-grid">{data.quarters.map(q=><article class="roadmap-panel">
+  <span class="roadmap-chip">{q.quarter}</span><h3>{q.project}</h3><p>{q.goal}</p><p class="roadmap-muted">Trạng thái Excel: {q.status}</p>
+  <a href={urlFor(quarterPath(q.quarter))}>Kế hoạch quý →</a> · <a href={q.url}>Repo ↗</a>
+</article>)}</div>
+<section class="roadmap-hero"><span class="roadmap-chip">W57–W60 · 24 buổi · 56 giờ</span><h2>Capstone</h2><p>{data.capstone.goal}</p><strong>Deliverable:</strong> {data.capstone.deliverable}<p>{data.capstone.review}</p><a class="roadmap-btn primary" href={urlFor(monthPath('Q5','M15'))}>Mở kế hoạch Capstone →</a></section>

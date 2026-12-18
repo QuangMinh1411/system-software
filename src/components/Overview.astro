@@ -1,0 +1,54 @@
+---
+import data from '../data/roadmap.json';
+import ProgressSummary from './ProgressSummary.astro';
+import { urlFor, quarterPath, formatDate } from '../lib/links.mjs';
+const phases = ['Java & cơ sở dữ liệu','Desktop & ORM','Spring Backend','Full Stack & Microservices','Cloud, AI & Capstone'];
+---
+<section class="roadmap-hero">
+  <p class="roadmap-eyebrow">04/01/2027 — 26/02/2028</p>
+  <h2>Từ Java Core đến Full Stack Java + AI.</h2>
+  <p>60 tuần · 6 buổi mỗi tuần · 14 giờ/tuần. Học theo thứ tự, xây dựng dự án thực tế và hoàn thiện portfolio Full Stack.</p>
+  <div class="roadmap-actions">
+    <a class="roadmap-btn primary" href={urlFor(data.lessons[0].path)}>Bắt đầu học →</a>
+    <a class="roadmap-btn" href={urlFor('tracker')}>Theo dõi tiến độ</a>
+  </div>
+</section>
+<ProgressSummary />
+<section>
+  <h2>5 giai đoạn học tập</h2>
+  <div class="roadmap-phases">
+    {data.quarters.map((q,i) => <a class="roadmap-phase" href={urlFor(quarterPath(q.quarter))}>
+      <div class="roadmap-phase-head"><span class="roadmap-chip">{q.quarter} · W{String(i*12+1).padStart(2,'0')}–W{String((i+1)*12).padStart(2,'0')}</span><span aria-hidden="true">↗</span></div>
+      <h3>{phases[i]}</h3>
+      <p>{q.goal}</p>
+      <div class="roadmap-phase-foot"><span>{q.totalDays} buổi · {q.planned} giờ</span><span data-quarter-progress={q.quarter}>{q.doneDays}/{q.totalDays}</span></div>
+      <progress data-quarter-bar={q.quarter} max={q.totalDays} value={q.doneDays} aria-label={'Tiến độ '+q.quarter}></progress>
+    </a>)}
+  </div>
+</section>
+<section class="roadmap-section">
+  <h2>Học từ tài liệu đến dự án</h2>
+  <div class="roadmap-grid">
+    <a class="roadmap-panel roadmap-link-panel" href={urlFor('roadmap')}><strong>60 tuần học →</strong><p>Mục tiêu và checkpoint cụ thể mỗi tuần.</p></a>
+    <a class="roadmap-panel roadmap-link-panel" href={urlFor('resources')}><strong>19 tài liệu →</strong><p>Sách và tài liệu chính thức trong workbook.</p></a>
+    <a class="roadmap-panel roadmap-link-panel" href={urlFor('projects')}><strong>15 mini project →</strong><p>5 dự án theo quý và Capstone cuối khóa.</p></a>
+    <a class="roadmap-panel roadmap-link-panel" href={urlFor('guide')}><strong>Cách sử dụng →</strong><p>Ghi giờ học, cập nhật và sao lưu tiến độ.</p></a>
+  </div>
+</section>
+<script>
+  import data from '../data/roadmap.json';
+  import { summarize, getProgress } from '../lib/progress.mjs';
+  function refresh() {
+    const p = getProgress();
+    data.quarters.forEach(q => {
+      const s = summarize(data.lessons.filter(d=>d.quarter===q.quarter),p);
+      const bar = document.querySelector('progress[data-quarter-bar="'+q.quarter+'"]');
+      if (bar instanceof HTMLProgressElement) bar.value = s.done;
+      const label = document.querySelector('[data-quarter-progress="'+q.quarter+'"]');
+      if (label) label.textContent = s.done+'/'+s.total;
+    })
+  }
+  refresh();
+  window.addEventListener('roadmap:progress',refresh);
+  window.addEventListener('storage',refresh);
+</script>

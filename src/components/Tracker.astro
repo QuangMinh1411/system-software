@@ -1,0 +1,118 @@
+---
+import data from '../data/roadmap.json';
+import { STATUSES } from '../lib/progress.mjs';
+import { urlFor, formatDate, pad } from '../lib/links.mjs';
+import ProgressSummary from './ProgressSummary.astro';
+const topics=[...new Set(data.lessons.map(d=>d.topic))];
+---
+<ProgressSummary />
+<div class="roadmap-panel roadmap-section">
+  <h2>Tiến độ theo tháng</h2>
+  <div class="roadmap-month-bars">{data.months.map(m=><div class="roadmap-month-bar"><strong>{m.month}</strong><progress max={m.totalDays} value={m.doneDays} data-month-meter={m.month} aria-label={'Tiến độ '+m.month}></progress><span data-month-value={m.month}>{m.doneDays}/{m.totalDays}</span></div>)}</div>
+</div>
+<div class="roadmap-panel roadmap-section" data-tracker>
+  <h2>Danh sách bài học</h2>
+  <form class="roadmap-filter" data-filter>
+    <label class="roadmap-search">Tìm bài học<input name="query" type="search" placeholder="Tên bài, mã D001, tài liệu, chủ đề…"/></label>
+    <label>Quý<select name="quarter"><option value="">Tất cả</option>{data.quarters.map(q=><option>{q.quarter}</option>)}</select></label>
+    <label>Tháng<select name="month"><option value="">Tất cả</option>{data.months.map(m=><option>{m.month}</option>)}</select></label>
+    <label>Tuần<select name="week"><option value="">Tất cả</option>{data.weeks.map(w=><option value={w.week}>Tuần {pad(w.week)}</option>)}</select></label>
+    <label>Chủ đề<select name="topic"><option value="">Tất cả</option>{topics.map(t=><option>{t}</option>)}</select></label>
+    <label>Trạng thái<select name="status"><option value="">Tất cả</option>{STATUSES.map(s=><option>{s}</option>)}</select></label>
+    <button type="reset" class="roadmap-btn">Đặt lại bộ lọc</button>
+  </form>
+  <div class="roadmap-table-wrap">
+    <table class="roadmap-table">
+      <thead><tr><th>Bài học</th><th>Tuần · ngày</th><th>Trạng thái</th><th>Giờ TT / DK</th></tr></thead>
+      <tbody>{data.lessons.map(d=><tr data-row={d.id}>
+        <td><a href={urlFor(d.path)}><strong>{d.id}</strong> · {d.title}</a><small>{d.topic}</small></td>
+        <td>W{pad(d.week)}<small>{formatDate(d.date)}</small></td>
+        <td><span class="roadmap-status" data-status={d.status}>{d.status}</span></td>
+        <td data-hours>{d.actualHours ?? '—'} / {d.planHours}</td>
+      </tr>)}</tbody>
+    </table>
+  </div>
+  <div class="roadmap-pagination"><span data-result role="status">360 bài học</span><button class="roadmap-btn" data-page-prev type="button">← Trước</button><button class="roadmap-btn" data-page-next type="button">Sau →</button></div>
+</div>
+<section class="roadmap-panel roadmap-section">
+  <h2>Sao lưu tiến độ</h2>
+  <p class="roadmap-muted">Dữ liệu bổ sung chỉ ở trình duyệt. Tải JSON trước khi chuyển máy hoặc xóa bộ nhớ trình duyệt.</p>
+  <div class="roadmap-actions">
+    <button type="button" class="roadmap-btn primary" data-export>Xuất JSON</button>
+    <label class="roadmap-btn roadmap-file">Nhập JSON<input type="file" data-import accept=".json,application/json" /></label>
+    <button type="button" class="roadmap-btn" data-reset-all>Khôi phục theo Excel</button>
+  </div>
+  <p data-backup-message role="status"></p>
+</section>
+<script>
+  import data from '../data/roadmap.json';
+  import { getProgress,storeProgress,sanitizeProgress,effective,summarize } from '../lib/progress.mjs';
+  const form=document.querySelector<HTMLFormElement>('[data-filter]');
+  const result=document.querySelector('[data-result]');
+  const prev=document.querySelector<HTMLButtonElement>('[data-page-prev]');
+  const next=document.querySelector<HTMLButtonElement>('[data-page-next]');
+  const rows=new Map(Array.from(document.querySelectorAll<HTMLElement>('[data-row]')).map(row=>[row.dataset.row,row]));
+  const message=document.querySelector('[data-backup-message]');
+  const size=24;
+  let page=0;
+  const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+  function refresh(){
+    const overrides=getProgress();
+    const v=form?new FormData(form):new FormData();
+    const query=normalize(String(v.get('query')||'')).trim();
+    const filtered=data.lessons.map(d=>effective(d,overrides)).filter(d=>{
+      return (!v.get('quarter')||d.quarter===v.get('quarter')) &&
+        (!v.get('month')||d.month===v.get('month')) &&
+        (!v.get('week')||String(d.week)===v.get('week')) &&
+        (!v.get('topic')||d.topic===v.get('topic')) &&
+        (!v.get('status')||d.status===v.get('status')) &&
+        (!query||normalize([d.id,d.title,d.topic,d.book,d.section,d.exercise1,d.exercise2].join(' ')).includes(query));
+    });
+    page=Math.min(page,Math.max(0,Math.ceil(filtered.length/size)-1));
+    const pageRows=filtered.slice(page*size,(page+1)*size);
+    const visible=new Set(pageRows.map(d=>d.id));
+    rows.forEach((row,id)=>{row.hidden=!visible.has(id ?? '')});
+    for(const d of pageRows){
+      const row=rows.get(d.id);if(!row)continue;
+      const status=row.querySelector<HTMLElement>('[data-status]');if(status){status.dataset.status=d.status;status.textContent=d.status;}
+      const hours=row.querySelector('[data-hours]');if(hours)hours.textContent=(d.actualHours??'—')+' / '+d.planHours;
+    }
+    if(result)result.textContent=filtered.length?`${page*size+1}–${Math.min((page+1)*size,filtered.length)} / ${filtered.length} bài`:'Không tìm thấy bài phù hợp.';
+    if(prev)prev.disabled=page===0;if(next)next.disabled=(page+1)*size>=filtered.length;
+    for(const m of data.months){
+      const s=summarize(data.lessons.filter(d=>d.month===m.month),overrides);
+      const bar=document.querySelector<HTMLProgressElement>('[data-month-meter="'+m.month+'"]');if(bar)bar.value=s.done;
+      const label=document.querySelector('[data-month-value="'+m.month+'"]');if(label)label.textContent=s.done+'/'+s.total;
+    }
+  }
+  form?.addEventListener('submit',e=>e.preventDefault());
+  form?.addEventListener('input',()=>{page=0;refresh()});
+  form?.addEventListener('change',()=>{page=0;refresh()});
+  form?.addEventListener('reset',()=>{page=0;setTimeout(refresh,0)});
+  prev?.addEventListener('click',()=>{page=Math.max(0,page-1);refresh()});
+  next?.addEventListener('click',()=>{page++;refresh()});
+  document.querySelector('[data-export]')?.addEventListener('click',()=>{
+    const blob=new Blob([JSON.stringify({version:1,progress:getProgress()},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='roadmap-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    if(message)message.textContent='Đã tạo tệp sao lưu JSON.';
+  });
+  document.querySelector<HTMLInputElement>('[data-import]')?.addEventListener('change',async (event)=>{
+    const input=event.currentTarget as HTMLInputElement;const file=input.files?.[0];if(!file)return;
+    try {
+      if(file.size>5*1024*1024)throw new Error('Tệp vượt quá 5 MB.');
+      const payload=JSON.parse(await file.text());
+      if(payload.version!==1)throw new Error('Phiên bản JSON không hỗ trợ.');
+      const imported=sanitizeProgress(payload.progress);const ids=new Set(data.lessons.map(d=>d.id));
+      for(const id of Object.keys(imported))if(!ids.has(id))delete imported[id];
+      if(!confirm('Nhập và ghi đè tiến độ cục bộ của các bài có trong tệp?'))return;
+      if(!storeProgress({...getProgress(),...imported}))throw new Error('Không thể lưu dữ liệu.');
+      if(message)message.textContent='Đã nhập '+Object.keys(imported).length+' bài học.';
+    } catch(e){if(message)message.textContent='Không nhập được: '+(e instanceof Error?e.message:String(e));}
+    finally{input.value=''}
+  });
+  document.querySelector('[data-reset-all]')?.addEventListener('click',()=>{
+    if(!confirm('Xóa tất cả thay đổi cục bộ? Hãy xuất sao lưu trước khi thực hiện.'))return;
+    if(message)message.textContent=storeProgress({})?'Đã khôi phục tiến độ từ Excel.':'Không thể khôi phục.';
+  });
+  refresh();window.addEventListener('storage',refresh);window.addEventListener('roadmap:progress',refresh);
+</script>

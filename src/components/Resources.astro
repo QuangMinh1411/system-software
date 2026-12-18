@@ -1,0 +1,13 @@
+---
+import data from '../data/roadmap.json';
+---
+<p>19 tài liệu trong sheet Tai_Lieu_Goc. Các đường dẫn gốc và số chương được giữ theo Excel; một số nguồn sách yêu cầu tài khoản hoặc quyền truy cập.</p>
+<div class="roadmap-grid">
+  {data.books.map(b=><article class="roadmap-panel">
+    <div class="roadmap-phase-head"><span class="roadmap-chip">{b.id}</span><span class="roadmap-muted">Ưu tiên: {b.priority}</span></div>
+    <h2 class="roadmap-book-title">{b.title}</h2><p>{b.author}</p>
+    <p class="roadmap-muted">{b.platform} · {b.category} · {b.chapters} chương (Excel)</p>
+    <a href={b.url} target="_blank" rel="noopener noreferrer">Mở nguồn tài liệu ↗</a>
+    <small class="roadmap-muted">{data.lessons.filter(d=>d.bookId===b.id).length} buổi sử dụng</small>
+  </article>)}
+</div>
